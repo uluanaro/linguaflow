@@ -8,7 +8,22 @@ import SwiftUI
 
 struct LanguageListView: View {
     @StateObject private var viewModel = DependencyFactory.shared.makeLanguageListViewModel()
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
+    private func wordInList(language: Language) -> some View {
+        Group {
+            Text(language.flag)
+                .font(.largeTitle)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading) {
+                Text(language.name)
+                    .font(.headline)
+                Text(language.nativeName)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
     
     var body: some View {
         NavigationStack {
@@ -26,18 +41,19 @@ struct LanguageListView: View {
                         ForEach(viewModel.languages) { language in
                             NavigationLink(
                                 value: language) {
-                                    HStack {
-                                        Text(language.flag)
-                                            .font(.largeTitle)
-                                        VStack(alignment: .leading) {
-                                            Text(language.name)
-                                                .font(.headline)
-                                            Text(language.nativeName)
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
+                                    Group {
+                                        if dynamicTypeSize >= .accessibility1 {
+                                            VStack(spacing: 12) {
+                                                wordInList(language: language)
+                                            }
+                                        } else {
+                                            HStack() {
+                                                wordInList(language: language)
+                                            }
                                         }
                                     }
                                 }
+                                .accessibilityElement(children: .combine)
                         }
                         .onDelete {
                             indexSet in
@@ -46,35 +62,37 @@ struct LanguageListView: View {
                                 viewModel.deleteLanguage(language)
                             }
                         }
-                        
-                    }.navigationDestination(for: Language.self){language in
-                        WordListView(language: language)
                     }
-                }}
-                    .navigationTitle("Языки")
-                    .toolbar {
-                        ToolbarItem(placement: .navigationBarTrailing) {
-                            Button("Добавить") {
-                                viewModel.addLanguage(
-                                    Language(
-                                        name: "Немецкий",
-                                        nativeName: "Deutsch",
-                                        code: "de",
-                                        flag: "🇩🇪"
-                                    )
-                                )
-                            }
-                        }
-                    }
-                    .onAppear {
-                        viewModel.loadLanguages()
-                    }
-                    .alert("Ошибка", isPresented: .constant(viewModel.errorMessage != nil)) {
-                        Button("OK") { viewModel.errorMessage = nil }
-                    } message: {
-                        Text(viewModel.errorMessage ?? "")
-                    }
+                }
+                
+            }.navigationDestination(for: Language.self){language in
+                WordListView(language: language)
             }
         }
+        .navigationTitle("Языки")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button("Добавить") {
+                    viewModel.addLanguage(
+                        Language(
+                            name: "Немецкий",
+                            nativeName: "Deutsch",
+                            code: "de",
+                            flag: "🇩🇪"
+                        )
+                    )
+                }
+            }
+        }
+        .onAppear {
+            viewModel.loadLanguages()
+        }
+        .alert("Ошибка", isPresented: .constant(viewModel.errorMessage != nil)) {
+            Button("OK") { viewModel.errorMessage = nil }
+        } message: {
+            Text(viewModel.errorMessage ?? "")
+        }
     }
-
+}
+    
+    

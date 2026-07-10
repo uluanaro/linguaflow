@@ -10,6 +10,29 @@ struct WordListView: View {
     let language: Language
     @State private var showReview = false
     @StateObject private var viewModel = DependencyFactory.shared.makeWordListViewModel()
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    
+    private func accessibilityText(for word: Word) -> String {
+        var text = "\(word.original). Перевод: \(word.translation)"
+        if let transcription = word.transcription, !transcription.isEmpty {
+            text += ". Транскрипция: \(transcription)"
+        }
+        return text
+    }
+    
+    private func wordContent(for word: Word) -> some View {
+        Group {
+            Text(word.original)
+                .font(.largeTitle)
+            VStack(alignment: .leading) {
+                Text(word.translation)
+                    .font(.headline)
+                Text(word.transcription ?? "")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
     
     var body: some View {
         Group {
@@ -28,17 +51,19 @@ struct WordListView: View {
             } else {
                 List{
                     ForEach(viewModel.filteredWords) { word in
-                        HStack {
-                            Text(word.original)
-                                .font(.largeTitle)
-                            VStack(alignment: .leading) {
-                                Text(word.translation)
-                                    .font(.headline)
-                                Text(word.transcription ?? "")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                        Group {
+                            if dynamicTypeSize >= .accessibility1 {
+                                VStack(alignment: .leading) {
+                                    wordContent(for: word)
+                                }
+                            } else {
+                                HStack {
+                                    wordContent(for: word)
+                                }
                             }
                         }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(accessibilityText(for: word))
                     }
                     .onDelete {
                         indexSet in
@@ -83,6 +108,13 @@ struct WordListView: View {
         .navigationDestination(isPresented: $showReview) {
             ReviewWordView(language: language)
         }
-
+        
     }
+}
+
+#Preview {
+    NavigationStack {
+        WordListView(language: Language(name: "Немецкий", nativeName: "Deutsch", code: "de", flag: "🇩🇪"))
+    }
+    .environment(\.dynamicTypeSize, .accessibility5)   // ← имитируем крупный шрифт
 }
